@@ -5,7 +5,7 @@ import argparse
 import multiprocessing as mp
 from func_timeout import func_timeout, FunctionTimedOut
 from evaluation_utils import (
-    load_jsonl,
+    summarize_by_difficulty,
     execute_sql,
     package_sqls,
     sort_results,
@@ -147,27 +147,7 @@ def compute_ves(exec_results):
 
 
 def compute_ves_by_diff(exec_results, diff_json_path):
-    num_queries = len(exec_results)
-    contents = load_jsonl(diff_json_path)
-    simple_results, moderate_results, challenging_results = [], [], []
-    for i, content in enumerate(contents):
-        if content["difficulty"] == "simple":
-            simple_results.append(exec_results[i])
-        if content["difficulty"] == "moderate":
-            moderate_results.append(exec_results[i])
-        if content["difficulty"] == "challenging":
-            challenging_results.append(exec_results[i])
-    simple_ves = compute_ves(simple_results)
-    moderate_ves = compute_ves(moderate_results)
-    challenging_ves = compute_ves(challenging_results)
-    all_ves = compute_ves(exec_results)
-    count_lists = [
-        len(simple_results),
-        len(moderate_results),
-        len(challenging_results),
-        num_queries,
-    ]
-    return simple_ves, moderate_ves, challenging_ves, all_ves, count_lists
+    return summarize_by_difficulty(exec_results, diff_json_path, compute_ves)
 
 
 def print_reward_category(exec_results, engine, sql_dialect):
