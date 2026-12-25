@@ -3,7 +3,7 @@ import argparse
 import multiprocessing as mp
 from func_timeout import func_timeout, FunctionTimedOut
 from evaluation_utils import (
-    load_jsonl,
+    summarize_by_difficulty,
     execute_sql,
     package_sqls,
     sort_results,
@@ -67,43 +67,7 @@ def run_sqls_parallel(
 
 
 def compute_acc_by_diff(exec_results, diff_json_path):
-    num_queries = len(exec_results)
-    results = [res["res"] for res in exec_results]
-    contents = load_jsonl(diff_json_path)
-    simple_results, moderate_results, challenging_results = [], [], []
-
-    for i, content in enumerate(contents):
-        if content["difficulty"] == "simple":
-            simple_results.append(exec_results[i])
-
-        if content["difficulty"] == "moderate":
-            moderate_results.append(exec_results[i])
-
-        if content["difficulty"] == "challenging":
-            try:
-                challenging_results.append(exec_results[i])
-            except:
-                print(i)
-
-    simple_acc = sum([res["res"] for res in simple_results]) / len(simple_results)
-    moderate_acc = sum([res["res"] for res in moderate_results]) / len(moderate_results)
-    challenging_acc = sum([res["res"] for res in challenging_results]) / len(
-        challenging_results
-    )
-    all_acc = sum(results) / num_queries
-    count_lists = [
-        len(simple_results),
-        len(moderate_results),
-        len(challenging_results),
-        num_queries,
-    ]
-    return (
-        simple_acc * 100,
-        moderate_acc * 100,
-        challenging_acc * 100,
-        all_acc * 100,
-        count_lists,
-    )
+    return summarize_by_difficulty(exec_results, diff_json_path)
 
 
 if __name__ == "__main__":

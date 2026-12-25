@@ -107,6 +107,23 @@ def sort_results(list_of_dicts):
     return sorted(list_of_dicts, key=lambda x: x["sql_idx"])
 
 
+def mean_score(results):
+    return sum(result["res"] for result in results) / len(results) * 100
+
+
+def summarize_by_difficulty(exec_results, diff_json_path, score=mean_score):
+    """Keep unlabelled queries in the total and distinguish empty groups from zero."""
+    groups = {"simple": [], "moderate": [], "challenging": []}
+    for i, question in enumerate(load_jsonl(diff_json_path)):
+        difficulty = question.get("difficulty")
+        if difficulty in groups:
+            groups[difficulty].append(exec_results[i])
+
+    columns = [*groups.values(), exec_results]
+    scores = [score(group) if group else None for group in columns]
+    return (*scores, [len(group) for group in columns])
+
+
 def print_data(score_lists, count_lists, metric="F1 Score",result_log_file=None):
     levels = ["simple", "moderate", "challenging", "total"]
     print("{:20} {:20} {:20} {:20} {:20}".format("", *levels))
@@ -115,9 +132,10 @@ def print_data(score_lists, count_lists, metric="F1 Score",result_log_file=None)
     print(
         f"======================================    {metric}    ====================================="
     )
-    print("{:20} {:<20.2f} {:<20.2f} {:<20.2f} {:<20.2f}".format(metric, *score_lists))
-    
-     # Log to file in append mode
+    scores = ["n/a" if score is None else f"{score:.2f}" for score in score_lists]
+    score_row = "{:20} {:20} {:20} {:20} {:20}".format(metric, *scores)
+    print(score_row)
+
     if result_log_file is not None:
         with open(result_log_file, "a") as log_file:
             log_file.write(f"start calculate {metric}\n")
@@ -128,11 +146,7 @@ def print_data(score_lists, count_lists, metric="F1 Score",result_log_file=None)
             log_file.write(
                 f"======================================    {metric}   =====================================\n"
             )
-            log_file.write(
-                "{:20} {:<20.2f} {:<20.2f} {:<20.2f} {:<20.2f}\n".format(
-                    metric, *score_lists
-                )
-            )
+            log_file.write(score_row + "\n")
             log_file.write(
                 "===========================================================================================\n"
             )
