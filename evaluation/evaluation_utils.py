@@ -73,14 +73,13 @@ def package_sqls(
     clean_sqls = []
     db_path_list = []
     if mode == "pred":
-        # use chain of thought
-        sql_data = json.load(
-            open(
-                sql_path,
-                "r",
-            )
-        )
-        for _, sql_str in sql_data.items():
+        sql_data = load_json(sql_path)
+        # The bundled writers key predictions by zero-based position. A JSON
+        # serializer may reorder those keys, e.g. put "10" before "2".
+        indices = [str(i) for i in range(len(sql_data))]
+        keys = indices if sql_data.keys() == set(indices) else sql_data
+        for key in keys:
+            sql_str = sql_data[key]
             if isinstance(sql_str, str):
                 try:
                     sql, db_name = sql_str.split("\t----- bird -----\t")
