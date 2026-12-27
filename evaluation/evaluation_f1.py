@@ -1,6 +1,7 @@
 import sys
 import argparse
 import multiprocessing as mp
+from collections import Counter
 from func_timeout import func_timeout, FunctionTimedOut
 from evaluation_utils import (
     load_jsonl,
@@ -20,20 +21,13 @@ def calculate_row_match(predicted_row, ground_truth_row):
     ground_truth_row (tuple): The actual row values from ground truth.
 
     Returns:
-    float: The match percentage (0 to 1 scale).
+    Matched, prediction-only and truth-only counts divided by the gold width.
     """
     total_columns = len(ground_truth_row)
-    matches = 0
-    element_in_pred_only = 0
-    element_in_truth_only = 0
-    for pred_val in predicted_row:
-        if pred_val in ground_truth_row:
-            matches += 1
-        else:
-            element_in_pred_only += 1
-    for truth_val in ground_truth_row:
-        if truth_val not in predicted_row:
-            element_in_truth_only += 1
+    # Each cell can match at most one cell, regardless of column order.
+    matches = sum((Counter(predicted_row) & Counter(ground_truth_row)).values())
+    element_in_pred_only = len(predicted_row) - matches
+    element_in_truth_only = total_columns - matches
     match_percentage = matches / total_columns
     pred_only_percentage = element_in_pred_only / total_columns
     truth_only_percentage = element_in_truth_only / total_columns
