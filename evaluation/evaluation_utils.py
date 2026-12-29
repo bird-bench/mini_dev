@@ -10,6 +10,28 @@ def load_jsonl(file_path):
             data.append(json.loads(line))
     return data
 
+def load_difficulties(source, expected_count):
+    """Read JSONL or a dev.json array, or reuse the rows checked before execution."""
+    if isinstance(source, list):
+        rows = source
+    else:
+        with open(source, encoding="utf-8-sig") as file:
+            text = file.read().strip()
+        if text.startswith("["):
+            rows = json.loads(text)
+        else:
+            rows = [json.loads(line) for line in text.splitlines() if line.strip()]
+
+    if len(rows) != expected_count:
+        raise ValueError(f"Got {len(rows)} difficulty records for {expected_count} queries")
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict) or row.get("difficulty") not in (
+            "simple", "moderate", "challenging"
+        ):
+            raise ValueError(f"Invalid difficulty at record {index}")
+    return rows
+
+
 def load_json(dir):
     with open(dir, "r") as j:
         contents = json.loads(j.read())

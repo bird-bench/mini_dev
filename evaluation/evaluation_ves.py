@@ -5,7 +5,7 @@ import argparse
 import multiprocessing as mp
 from func_timeout import func_timeout, FunctionTimedOut
 from evaluation_utils import (
-    load_jsonl,
+    load_difficulties,
     execute_sql,
     package_sqls,
     sort_results,
@@ -148,7 +148,7 @@ def compute_ves(exec_results):
 
 def compute_ves_by_diff(exec_results, diff_json_path):
     num_queries = len(exec_results)
-    contents = load_jsonl(diff_json_path)
+    contents = load_difficulties(diff_json_path, num_queries)
     simple_results, moderate_results, challenging_results = [], [], []
     for i, content in enumerate(contents):
         if content["difficulty"] == "simple":
@@ -200,7 +200,10 @@ if __name__ == "__main__":
     args_parser.add_argument("--db_root_path", type=str, required=True, default="")
     args_parser.add_argument("--num_cpus", type=int, default=1)
     args_parser.add_argument("--meta_time_out", type=float, default=30.0)
-    args_parser.add_argument("--diff_json_path", type=str, default="")
+    args_parser.add_argument(
+        "--diff_json_path", "--difficulty_jsonl_path", required=True,
+        help="Input difficulty labels in query order (JSONL or a dev.json array)",
+    )
     args_parser.add_argument("--sql_dialect", type=str, default="SQLite")
     args_parser.add_argument("--output_log_path", type=str, default="SQLite")
     args = args_parser.parse_args()
@@ -217,6 +220,9 @@ if __name__ == "__main__":
         args.db_root_path,
         mode="gt",
     )
+    if len(pred_queries) != len(gt_queries):
+        raise ValueError("Prediction and ground truth counts differ")
+    difficulties = load_difficulties(args.diff_json_path, len(gt_queries))
     query_pairs = list(zip(pred_queries, gt_queries))
     run_sqls_parallel(
         query_pairs,
@@ -229,7 +235,7 @@ if __name__ == "__main__":
     # print_reward_category(exec_result, args.engine, args.sql_dialect)
     print("start calculate R-VES")
     simple_ves, moderate_ves, challenging_ves, ves, count_lists = compute_ves_by_diff(
-        exec_result, args.diff_json_path
+        exec_result, difficulties
     )
     score_lists = [simple_ves, moderate_ves, challenging_ves, ves]
     print_data(score_lists, count_lists, metric="R-VES",result_log_file=args.output_log_path)
